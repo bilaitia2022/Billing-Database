@@ -13,6 +13,10 @@ def resolve_tenant_context():
     if request.path == "/api/v1/tenants" and request.method == "POST":
         return
 
+    # Exclude global database backup & restore endpoints
+    if request.path in ["/api/v1/database/backup", "/api/v1/database/restore"]:
+        return
+
     # Strategy 1: Custom HTTP Header
     tenant_id = request.headers.get("X-Tenant-ID")
 

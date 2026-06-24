@@ -62,6 +62,120 @@ def bootstrap_tenant():
     return jsonify(tenant.to_dict()), 201
 
 
+@api_bp.route("/database/backup", methods=["GET"])
+def backup_database():
+    from app.models import Tenant, Customer, Plan, AddOn, Item, Invoice, InvoiceItem, PaymentRecord, Quote, QuoteItem, CreditNote, CreditNoteItem, Expense, RecurringExpense
+    
+    data = {
+        "tenants": [t.to_dict() for t in db.session.query(Tenant).all()],
+        "customers": [c.to_dict() for c in db.session.query(Customer).all()],
+        "plans": [p.to_dict() for p in db.session.query(Plan).all()],
+        "add_ons": [a.to_dict() for a in db.session.query(AddOn).all()],
+        "items": [i.to_dict() for i in db.session.query(Item).all()],
+        "invoices": [inv.to_dict() for inv in db.session.query(Invoice).all()],
+        "invoice_items": [ii.to_dict() for ii in db.session.query(InvoiceItem).all()],
+        "payment_records": [pr.to_dict() for pr in db.session.query(PaymentRecord).all()],
+        "quotes": [q.to_dict() for q in db.session.query(Quote).all()],
+        "quote_items": [qi.to_dict() for qi in db.session.query(QuoteItem).all()],
+        "credit_notes": [cn.to_dict() for cn in db.session.query(CreditNote).all()],
+        "credit_note_items": [cni.to_dict() for cni in db.session.query(CreditNoteItem).all()],
+        "expenses": [e.to_dict() for e in db.session.query(Expense).all()],
+        "recurring_expenses": [re.to_dict() for re in db.session.query(RecurringExpense).all()]
+    }
+    
+    response = jsonify(data)
+    response.headers["Content-Disposition"] = "attachment; filename=billing_backup.json"
+    return response
+
+
+def load_model_from_dict(model_cls, d):
+    from datetime import datetime
+    import json
+    
+    kwargs = {}
+    for col in model_cls.__table__.columns:
+        col_name = col.name
+        if col_name in d:
+            val = d[col_name]
+            if val is not None:
+                if col_name == "pdf_templates_json" and isinstance(val, dict):
+                    val = json.dumps(val)
+                elif col_name in ["created_at", "updated_at", "due_date", "issue_date", "valid_until", "payment_date", "expense_date", "next_expense_date"]:
+                    try:
+                        val = datetime.fromisoformat(val)
+                    except Exception:
+                        try:
+                            val = datetime.strptime(val.replace("Z", ""), "%Y-%m-%dT%H:%M:%S.%f")
+                        except Exception:
+                            val = datetime.utcnow()
+            kwargs[col_name] = val
+    return model_cls(**kwargs)
+
+
+@api_bp.route("/database/restore", methods=["POST"])
+def restore_database():
+    file = request.files.get("backup_file")
+    if not file:
+        raise ValidationException("No backup file provided.")
+    
+    import json
+    try:
+        data = json.load(file)
+    except Exception as parse_err:
+        raise ValidationException(f"Invalid JSON file format: {parse_err}")
+    
+    required_keys = ["tenants", "customers", "invoices", "payment_records"]
+    for k in required_keys:
+        if k not in data:
+            raise ValidationException(f"Missing required table data: '{k}'")
+            
+    from app.models import Tenant, Customer, Plan, AddOn, Item, Invoice, InvoiceItem, PaymentRecord, Quote, QuoteItem, CreditNote, CreditNoteItem, Expense, RecurringExpense
+    
+    try:
+        db.session.query(InvoiceItem).delete()
+        db.session.query(QuoteItem).delete()
+        db.session.query(CreditNoteItem).delete()
+        db.session.query(PaymentRecord).delete()
+        db.session.query(Invoice).delete()
+        db.session.query(Quote).delete()
+        db.session.query(CreditNote).delete()
+        db.session.query(Expense).delete()
+        db.session.query(RecurringExpense).delete()
+        db.session.query(Customer).delete()
+        db.session.query(Plan).delete()
+        db.session.query(AddOn).delete()
+        db.session.query(Item).delete()
+        db.session.query(Tenant).delete()
+        
+        def restore_table(model_cls, rows):
+            for row_dict in rows:
+                obj = load_model_from_dict(model_cls, row_dict)
+                db.session.add(obj)
+                
+        restore_table(Tenant, data.get("tenants", []))
+        restore_table(Customer, data.get("customers", []))
+        restore_table(Plan, data.get("plans", []))
+        restore_table(AddOn, data.get("add_ons", []))
+        restore_table(Item, data.get("items", []))
+        restore_table(Expense, data.get("expenses", []))
+        restore_table(RecurringExpense, data.get("recurring_expenses", []))
+        
+        restore_table(Invoice, data.get("invoices", []))
+        restore_table(InvoiceItem, data.get("invoice_items", []))
+        restore_table(PaymentRecord, data.get("payment_records", []))
+        restore_table(Quote, data.get("quotes", []))
+        restore_table(QuoteItem, data.get("quote_items", []))
+        restore_table(CreditNote, data.get("credit_notes", []))
+        restore_table(CreditNoteItem, data.get("credit_note_items", []))
+        
+        db.session.commit()
+    except Exception as db_err:
+        db.session.rollback()
+        raise ValidationException(f"Database restore failed: {db_err}")
+        
+    return jsonify({"status": "success", "message": "Database successfully restored."}), 200
+
+
 @api_bp.route("/tenants/current", methods=["GET"])
 def get_current_tenant():
     return jsonify(g.tenant.to_dict()), 200
