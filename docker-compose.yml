@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: billing_db
+    restart: always
+    environment:
+      POSTGRES_DB: saas_billing
+      POSTGRES_USER: billing_admin
+      POSTGRES_PASSWORD: supersecretpassword123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  billing-app:
+    build: .
+    container_name: billing_app
+    restart: always
+    ports:
+      - "5001:5001"
+    environment:
+      - FLASK_ENV=development
+      - SECRET_KEY=prod-secret-key-12345
+      - DATABASE_URL=postgresql://billing_admin:supersecretpassword123@db:5432/saas_billing
+      - INVOICE_STORAGE_DIR=/app/storage/invoices
+    volumes:
+      - .:/app
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
