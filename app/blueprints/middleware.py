@@ -9,8 +9,8 @@ def resolve_tenant_context():
     if not request.path.startswith("/api/v1/"):
         return
 
-    # Exclude public endpoints to bootstrap or list tenants
-    if request.path == "/api/v1/tenants":
+    # Exclude the public endpoint to bootstrap a new tenant
+    if request.path == "/api/v1/tenants" and request.method == "POST":
         return
 
     # Strategy 1: Custom HTTP Header

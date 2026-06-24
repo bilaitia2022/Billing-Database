@@ -938,9 +938,7 @@
             <form onsubmit="event.preventDefault(); useTenant();">
                 <div class="form-group">
                     <label for="input-tenant-id">Use Existing Tenant ID</label>
-                    <select id="input-tenant-id" class="form-control">
-                        <option value="">-- Loading Tenants... --</option>
-                    </select>
+                    <input type="text" id="input-tenant-id" class="form-control" placeholder="Paste Tenant UUID here...">
                 </div>
                 <button type="submit" class="btn-primary" style="margin-bottom: 20px;">Access Workspace</button>
             </form>
@@ -3146,8 +3144,6 @@
                             logoutTenant();
                         }
                     });
-                } else {
-                    populateTenantsDropdown();
                 }
             } else {
                 errEl.textContent = 'Invalid username or password. Please try again.';
@@ -3204,8 +3200,6 @@
                         logoutTenant();
                     }
                 });
-            } else {
-                populateTenantsDropdown();
             }
         });
 
@@ -3282,32 +3276,6 @@
 
 
         // --- Tenant Bootstrapping Logic ---
-        async function populateTenantsDropdown() {
-            try {
-                const res = await fetch(`${API_BASE}/tenants`);
-                if (res.ok) {
-                    const tenants = await res.json();
-                    const selectEl = document.getElementById('input-tenant-id');
-                    if (selectEl) {
-                        selectEl.innerHTML = '';
-                        if (tenants.length === 0) {
-                            selectEl.innerHTML = '<option value="">-- No Tenants Found --</option>';
-                            return;
-                        }
-                        tenants.forEach(t => {
-                            selectEl.innerHTML += `<option value="${t.id}">${t.name} (${t.base_currency} - ${t.id.substring(0,8)}...)</option>`;
-                        });
-                        const activeId = localStorage.getItem('active_tenant_id');
-                        if (activeId) {
-                            selectEl.value = activeId;
-                        }
-                    }
-                }
-            } catch (err) {
-                console.error("Error loading tenants list:", err);
-            }
-        }
-
         async function useTenant() {
             let tenantId = document.getElementById('input-tenant-id').value.trim();
             // Remove any leading/trailing quotes pasted by the user
@@ -3380,7 +3348,6 @@
         function logoutTenant() {
             localStorage.clear();
             document.getElementById('tenant-overlay').style.display = 'flex';
-            populateTenantsDropdown();
         }
 
         // --- API Loading Logic ---
