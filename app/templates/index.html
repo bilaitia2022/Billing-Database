@@ -3100,6 +3100,25 @@
             return false;
         }
 
+        let idleTimeout;
+
+        function resetIdleTimer() {
+            clearTimeout(idleTimeout);
+            if (sessionStorage.getItem('authenticated') === 'true') {
+                idleTimeout = setTimeout(() => {
+                    handleLogout('You have been logged out due to 1 minute of inactivity.');
+                }, 60000); // 1 minute
+            }
+        }
+
+        function setupIdleTimer() {
+            const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+            events.forEach(event => {
+                document.addEventListener(event, resetIdleTimer, true);
+            });
+            resetIdleTimer();
+        }
+
         function handleLogin(event) {
             event.preventDefault();
             const u = document.getElementById('login-username').value;
@@ -3110,6 +3129,8 @@
                 sessionStorage.setItem('authenticated', 'true');
                 document.getElementById('login-overlay').style.display = 'none';
                 errEl.style.display = 'none';
+                
+                setupIdleTimer();
                 
                 // Trigger normal loading sequence now that they are authenticated
                 const savedTenantId = localStorage.getItem('active_tenant_id');
@@ -3125,11 +3146,17 @@
             } else {
                 errEl.textContent = 'Invalid username or password. Please try again.';
                 errEl.style.display = 'block';
+                errEl.style.background = 'rgba(239, 68, 68, 0.1)';
+                errEl.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+                errEl.style.color = 'var(--error-color)';
             }
         }
 
-        function handleLogout() {
+        function handleLogout(reason) {
             sessionStorage.removeItem('authenticated');
+            if (reason) {
+                sessionStorage.setItem('logout_reason', reason);
+            }
             window.location.reload();
         }
 
@@ -3144,10 +3171,23 @@
             const isAuthenticated = sessionStorage.getItem('authenticated') === 'true';
             if (!isAuthenticated) {
                 document.getElementById('login-overlay').style.display = 'flex';
+                const reason = sessionStorage.getItem('logout_reason');
+                if (reason) {
+                    const errEl = document.getElementById('login-error');
+                    if (errEl) {
+                        errEl.textContent = reason;
+                        errEl.style.display = 'block';
+                        errEl.style.background = 'rgba(245, 158, 11, 0.1)';
+                        errEl.style.borderColor = 'rgba(245, 158, 11, 0.2)';
+                        errEl.style.color = 'var(--warning-color)';
+                    }
+                    sessionStorage.removeItem('logout_reason');
+                }
                 return;
             }
             
             document.getElementById('login-overlay').style.display = 'none';
+            setupIdleTimer();
 
             const savedTenantId = localStorage.getItem('active_tenant_id');
             if (savedTenantId) {
