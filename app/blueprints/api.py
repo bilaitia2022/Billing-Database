@@ -62,6 +62,12 @@ def bootstrap_tenant():
     return jsonify(tenant.to_dict()), 201
 
 
+@api_bp.route("/tenants", methods=["GET"])
+def list_tenants():
+    tenants = db.session.query(Tenant).all()
+    return jsonify([t.to_dict() for t in tenants]), 200
+
+
 @api_bp.route("/tenants/current", methods=["GET"])
 def get_current_tenant():
     return jsonify(g.tenant.to_dict()), 200
