@@ -9,7 +9,7 @@ class Config:
     # DB Selection: SQLite by default for easy local testing, Postgres if environment variable set.
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL", 
-        "sqlite:////tmp/saas_billing.db"
+        f"sqlite:///{BASE_DIR / 'billing.db'}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
