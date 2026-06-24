@@ -935,13 +935,15 @@
             
             <div id="tenant-alert" class="alert alert-error"></div>
 
-            <div class="form-group">
-                <label for="input-tenant-id">Use Existing Tenant ID</label>
-                <input type="text" id="input-tenant-id" class="form-control" placeholder="Paste Tenant UUID here...">
-            </div>
-            <button class="btn-primary" onclick="useTenant()" style="margin-bottom: 20px;">Access Workspace</button>
+            <form onsubmit="event.preventDefault(); useTenant();">
+                <div class="form-group">
+                    <label for="input-tenant-id">Use Existing Tenant ID</label>
+                    <input type="text" id="input-tenant-id" class="form-control" placeholder="Paste Tenant UUID here...">
+                </div>
+                <button type="submit" class="btn-primary" style="margin-bottom: 20px;">Access Workspace</button>
+            </form>
             
-            <div style="border-top: 1px solid var(--card-border); margin: 20px 0; padding-top: 20px;">
+            <form onsubmit="event.preventDefault(); bootstrapTenant();" style="border-top: 1px solid var(--card-border); margin: 20px 0; padding-top: 20px;">
                 <p style="margin-bottom: 15px;">Create a New Local Business Workspace</p>
                 <div class="form-group">
                     <label for="new-tenant-name">Company Name</label>
@@ -963,8 +965,8 @@
                         <input type="number" id="new-tenant-tax-rate" class="form-control" value="10" min="0">
                     </div>
                 </div>
-                <button class="btn-secondary" style="width: 100%;" onclick="bootstrapTenant()">Register & Create Tenant</button>
-            </div>
+                <button type="submit" class="btn-secondary" style="width: 100%;">Register & Create Tenant</button>
+            </form>
         </div>
     </div>
 
@@ -3275,7 +3277,9 @@
 
         // --- Tenant Bootstrapping Logic ---
         async function useTenant() {
-            const tenantId = document.getElementById('input-tenant-id').value.trim();
+            let tenantId = document.getElementById('input-tenant-id').value.trim();
+            // Remove any leading/trailing quotes pasted by the user
+            tenantId = tenantId.replace(/^['"]|['"]$/g, '');
             const alertBox = document.getElementById('tenant-alert');
             alertBox.style.display = 'none';
 
