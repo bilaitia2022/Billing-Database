@@ -52,6 +52,7 @@ class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     INVOICE_STORAGE_DIR = "/tmp/billing_tests/invoices"
+    SQLALCHEMY_ENGINE_OPTIONS = {}
 
 class ProductionConfig(Config):
     DEBUG = False

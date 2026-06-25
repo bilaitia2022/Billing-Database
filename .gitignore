@@ -27,3 +27,5 @@ Thumbs.db
 storage/
 scratch/
 *.pdf
+.env
+*.log
